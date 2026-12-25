@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import UserPayload from "../../types/userPayload.type.js";
-import sendProducerMessage from "../../kafka/producers/producerTemplate.js";
 import { rideService } from "../../services/rides.services/index.service.js";
+import { ServiceError } from "../../utils/internalPost.js";
 
 async function handleConfirmRide(req: Request, res: Response) {
     try {
@@ -10,14 +10,21 @@ async function handleConfirmRide(req: Request, res: Response) {
 
         if (!userId) throw new Error("user not authorized!");
 
-        await rideService.confirmRide(userId, fare, vehicle);
+        const { captainsFound } = await rideService.confirmRide(userId, fare, vehicle);
 
         res.status(200).json({
-            message: "ride confirmation request sent successfully!"
+            captainsFound
         })
-
     } catch (error) {
         console.log("error: ", error);
+
+        if (error instanceof ServiceError) {
+            res.status(error.status).json({
+                message: error.message
+            });
+            return;
+        }
+
         res.status(500).json({
             message: "Internal server error!"
         })

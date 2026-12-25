@@ -1,16 +1,23 @@
-import sendProducerMessage from "../../kafka/producers/producerTemplate.js";
+import redis from "../../config/redis.js";
 import { rideRequestType } from "../../types/ride.types.js";
+import fetchFare from "./fetchFare.service.js";
 
 async function rideRequest({ userId, location, destination }: rideRequestType) {
-    try {
-        // kafka message
-        await sendProducerMessage("calculate-fare", { userId, location, destination });
+    const { rideId, locationCoordinates, destinationCoordinates, fareDetails } = await fetchFare(location, destination);
 
-    } catch (error) {
-        if (error instanceof Error) {
-            throw new Error(`Error in confirm-ride service: ${error.message}`);
-        }
-    }
+    // redis caching for future inter-service transactions
+    await redis.hset(`rideData:${userId}`, {
+        rideId,
+        userId,
+        pickUpLocation: location,
+        destination,
+        pickUpLocation_latitude: locationCoordinates.latitude,
+        pickUpLocation_longitude: locationCoordinates.longitude,
+        destination_latitude: destinationCoordinates.latitude,
+        destination_longitude: destinationCoordinates.longitude,
+    });
+
+    return { rideId, fareDetails };
 }
 
 export default rideRequest;

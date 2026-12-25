@@ -4,25 +4,19 @@ import prisma from "../../config/database.js";
 import sendProducerMessage from "../../kafka/producers/producerTemplate.js";
 
 async function rideCancel(userId: string) {
-    try {
-        const rideData = await redis.hgetall(`rideData:${userId}`);
+    const rideData = await redis.hgetall(`rideData:${userId}`);
 
-        await prisma.users.updateMany({
-            where: { userId: userId, in_ride: isInRide.IN_RIDE },
-            data: {
-                in_ride: isInRide.NOT_IN_RIDE
-            }
-        })
+    // sent first: if it fails nothing has changed and the user can cancel again
+    await sendProducerMessage("ride-cancelled", { rideData });
 
-        await sendProducerMessage("ride-cancelled", {rideData});
-
-        await redis.del(`rideData:${userId}`);
-
-    } catch (error) {
-        if (error instanceof Error) {
-            console.log("Ride cancel service error: ", error.message);
+    await prisma.users.updateMany({
+        where: { userId: userId, in_ride: isInRide.IN_RIDE },
+        data: {
+            in_ride: isInRide.NOT_IN_RIDE
         }
-    }
+    })
+
+    await redis.del(`rideData:${userId}`);
 }
 
 export default rideCancel;

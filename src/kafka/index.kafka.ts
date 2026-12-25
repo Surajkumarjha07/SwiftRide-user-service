@@ -1,5 +1,4 @@
 import { consumerInit } from "./consumerInIt.js";
-import fareFetched from "./consumers/fareFetched.consumer.js";
 import rideCompleted from "./consumers/rideCompleted.consumer.js";
 import rideConfirmed from "./consumers/rideConfirmed.consumer.js";
 import userLocationUpdate from "./consumers/locationUpdate.consumer.js";
@@ -25,7 +24,6 @@ async function startKafka() {
             console.log("Producer initialized.");
 
             await rideConfirmed();
-            await fareFetched();
             await rideCompleted();
             await userLocationUpdate();
 

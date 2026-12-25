@@ -1,22 +1,22 @@
-import sendProducerMessage from "../../kafka/producers/producerTemplate.js";
 import redis from "../../config/redis.js";
+import internalPost, { ServiceError } from "../../utils/internalPost.js";
+import { rideServiceUrl } from "../../utils/rideServiceUrl.js";
 
 async function confirmRide(userId: string, fare: string, vehicle: string) {
-    try {
-        // redis cached data
-        const rideData = await redis.hgetall(`rideData:${userId}`);
-        rideData.fare = fare;
-        rideData.vehicle = vehicle;
-        await redis.hset(`rideData:${userId}`, rideData);
+    // redis cached data
+    const rideData = await redis.hgetall(`rideData:${userId}`);
 
-        // kafka message
-        await sendProducerMessage("ride-request", { rideData });
-
-    } catch (error) {
-        if (error instanceof Error) {
-            console.log("Ride request error: ", error.message);
-        }
+    if (!rideData.rideId) {
+        throw new ServiceError(410, "Ride expired, search again!");
     }
+
+    rideData.fare = fare;
+    rideData.vehicle = vehicle;
+
+    await redis.hset(`rideData:${userId}`, rideData);
+
+    // longer timeout, as rides-service waits for captain-service
+    return await internalPost<{ captainsFound: number }>(rideServiceUrl("/internal/rides"), { rideData }, 15000);
 }
 
 export default confirmRide;
