@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import UserPayload from "../../types/userPayload.type.js";
 import { rideService } from "../../services/rides.services/index.service.js";
+import { FareServiceError } from "../../services/rides.services/fetchFare.service.js";
 
 async function handleRideRequest(req: Request, res: Response) {
     try {
@@ -21,14 +22,23 @@ async function handleRideRequest(req: Request, res: Response) {
             return;
         }
 
-        await rideService.rideRequest({ userId, location, destination });
+        const { rideId, fareDetails } = await rideService.rideRequest({ userId, location, destination });
 
         res.status(200).json({
-            message: "ride request sent successfully!"
+            rideId,
+            fareDetails
         })
 
     } catch (error) {
         console.log("error: ", error);
+
+        if (error instanceof FareServiceError) {
+            res.status(error.status).json({
+                message: error.message
+            });
+            return;
+        }
+
         res.status(500).json({
             message: "Internal server error!"
         })

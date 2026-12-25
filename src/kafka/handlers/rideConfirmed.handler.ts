@@ -1,7 +1,6 @@
 import { EachMessagePayload } from "kafkajs";
 import prisma from "../../config/database.js";
 import { isInRide } from "@prisma/client";
-import sendProducerMessage from "../producers/producerTemplate.js";
 
 async function rideConfirmedHandler({ message }: EachMessagePayload) {
     try {
@@ -23,9 +22,6 @@ async function rideConfirmedHandler({ message }: EachMessagePayload) {
 
         console.log(`ride confirmed by ${captainId} for ${rideData.rideId}`);
 
-        // later we use some emitter to notify user for mobile interactivity
-
-        await sendProducerMessage("ride-confirmed-notify-user", { rideData });
 
     } catch (error) {
         if (error instanceof Error) {
