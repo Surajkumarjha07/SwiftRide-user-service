@@ -6,11 +6,11 @@ import { ServiceError } from "../../utils/internalPost.js";
 async function handleConfirmRide(req: Request, res: Response) {
     try {
         const { userId } = req.user as UserPayload;
-        const { fare, vehicle } = req.body;
+        const { vehicle } = req.body;
 
         if (!userId) throw new Error("user not authorized!");
 
-        const { captainsFound } = await rideService.confirmRide(userId, fare, vehicle);
+        const { captainsFound } = await rideService.confirmRide(userId, vehicle);
 
         res.status(200).json({
             captainsFound
