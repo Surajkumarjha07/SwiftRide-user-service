@@ -389,15 +389,20 @@ async function captainNotAssignedService(userId) {
 var captainNotAssigned_service_default = captainNotAssignedService;
 
 // src/services/rides.services/confirmRide.service.ts
-async function confirmRide(userId, fare, vehicle) {
+async function confirmRide(userId, vehicle) {
   const rideData = await redis_default.hgetall(`rideData:${userId}`);
   if (!rideData.rideId) {
     throw new ServiceError(410, "Ride expired, search again!");
   }
-  rideData.fare = fare;
-  rideData.vehicle = vehicle;
-  await redis_default.hset(`rideData:${userId}`, rideData);
-  return await internalPost_default(rideServiceUrl("/internal/rides"), { rideData }, 15e3);
+  const { fares, ...ride } = rideData;
+  const prices = JSON.parse(fares || "{}");
+  if (!Object.hasOwn(prices, vehicle)) {
+    throw new ServiceError(400, "Unknown vehicle type, search again!");
+  }
+  ride.fare = String(prices[vehicle]);
+  ride.vehicle = vehicle;
+  await redis_default.hset(`rideData:${userId}`, ride);
+  return await internalPost_default(rideServiceUrl("/internal/rides"), { rideData: ride }, 15e3);
 }
 var confirmRide_service_default = confirmRide;
 
@@ -506,7 +511,9 @@ async function rideRequest({ userId, location, destination }) {
     pickUpLocation_latitude: locationCoordinates.latitude,
     pickUpLocation_longitude: locationCoordinates.longitude,
     destination_latitude: destinationCoordinates.latitude,
-    destination_longitude: destinationCoordinates.longitude
+    destination_longitude: destinationCoordinates.longitude,
+    // the only prices confirm-ride accepts
+    fares: JSON.stringify(fareDetails)
   });
   return { rideId, fareDetails };
 }
@@ -579,9 +586,9 @@ var rideCancellation_controller_default = handleRideCancellation;
 async function handleConfirmRide(req, res) {
   try {
     const { userId } = req.user;
-    const { fare, vehicle } = req.body;
+    const { vehicle } = req.body;
     if (!userId) throw new Error("user not authorized!");
-    const { captainsFound } = await rideService.confirmRide(userId, fare, vehicle);
+    const { captainsFound } = await rideService.confirmRide(userId, vehicle);
     res.status(200).json({
       captainsFound
     });

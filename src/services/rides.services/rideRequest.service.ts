@@ -15,6 +15,8 @@ async function rideRequest({ userId, location, destination }: rideRequestType) {
         pickUpLocation_longitude: locationCoordinates.longitude,
         destination_latitude: destinationCoordinates.latitude,
         destination_longitude: destinationCoordinates.longitude,
+        // the only prices confirm-ride accepts
+        fares: JSON.stringify(fareDetails),
     });
 
     return { rideId, fareDetails };
