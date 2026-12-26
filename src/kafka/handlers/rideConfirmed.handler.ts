@@ -7,7 +7,6 @@ async function rideConfirmedHandler({ message }: EachMessagePayload) {
         const { captainId, rideData } = JSON.parse(message.value!.toString());
         const { userId } = rideData;
 
-        console.log("capId: " + captainId);
 
         if (userId) {
             await prisma.users.update({

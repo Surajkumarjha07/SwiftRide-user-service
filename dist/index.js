@@ -674,6 +674,8 @@ async function consumerInit() {
 import { isInRide as isInRide2 } from "@prisma/client";
 async function rideCompletedHandler({ message }) {
   const { userId, rideId, captainId } = JSON.parse(message.value.toString());
+  const currentRideId = await redis_default.hget(`rideData:${userId}`, "rideId");
+  if (currentRideId && currentRideId !== rideId) return;
   await database_default.users.update({
     where: {
       userId
@@ -708,7 +710,6 @@ async function rideConfirmedHandler({ message }) {
   try {
     const { captainId, rideData } = JSON.parse(message.value.toString());
     const { userId } = rideData;
-    console.log("capId: " + captainId);
     if (userId) {
       await database_default.users.update({
         where: {

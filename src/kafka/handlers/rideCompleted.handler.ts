@@ -6,6 +6,10 @@ import redis from "../../config/redis.js";
 async function rideCompletedHandler({ message }: EachMessagePayload) {
     const { userId, rideId, captainId } = JSON.parse(message.value!.toString());
 
+    // a repeated event must not clear a newer ride the user has since searched for
+    const currentRideId = await redis.hget(`rideData:${userId}`, "rideId");
+    if (currentRideId && currentRideId !== rideId) return;
+
     await prisma.users.update({
         where: {
             userId: userId
